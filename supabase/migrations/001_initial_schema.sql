@@ -154,9 +154,35 @@ CREATE TABLE IF NOT EXISTS public.user_settings (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Automatic updated_at maintenance
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_profiles_updated_at ON public.profiles;
+CREATE TRIGGER trg_profiles_updated_at
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_folders_updated_at ON public.folders;
+CREATE TRIGGER trg_folders_updated_at
+  BEFORE UPDATE ON public.folders
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_files_updated_at ON public.files;
+CREATE TRIGGER trg_files_updated_at
+  BEFORE UPDATE ON public.files
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
 -- Trigger to automatically create profile, storage_usage, and user_settings on auth signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+SET search_path = public
+AS $$
 BEGIN
   INSERT INTO public.profiles (id, email, full_name, role)
   VALUES (
@@ -178,7 +204,9 @@ CREATE TRIGGER on_auth_user_created
 
 -- Function to recalculate user storage usage accurately on the server
 CREATE OR REPLACE FUNCTION public.recalculate_user_storage(target_user_id UUID)
-RETURNS VOID AS $$
+RETURNS VOID
+SET search_path = public
+AS $$
 BEGIN
   INSERT INTO public.storage_usage (
     user_id, used_bytes, documents_bytes, images_bytes, videos_bytes,

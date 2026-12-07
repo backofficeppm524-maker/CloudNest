@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useUpload } from '../contexts/UploadContext';
 import { TopBar } from '../components/TopBar';
@@ -25,15 +25,24 @@ export function AppShell() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (helpOpen) setHelpOpen(false);
+        if (mobileMenuOpen) setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [helpOpen, mobileMenuOpen]);
+
   if (!user) return null;
 
   const handleSelectSection = (next: NavSection) => {
-    setSection(next);
-    if (next !== 'my-drive' && next !== 'shared') {
-      setCurrentFolderId(null);
-    } else if (next === 'my-drive') {
+    if (next !== section || next === 'my-drive' || next === 'shared') {
       setCurrentFolderId(null);
     }
+    setSection(next);
   };
 
   const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -48,7 +57,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 flex flex-col">
+    <div className="min-h-screen bg-white text-slate-900 flex flex-col overflow-x-hidden">
       <TopBar
         user={user}
         searchQuery={searchQuery}
@@ -63,6 +72,7 @@ export function AppShell() {
             section !== 'trash'
           ) {
             setSection('my-drive');
+            setCurrentFolderId(null);
           }
         }}
         onNavigate={handleSelectSection}
@@ -70,7 +80,7 @@ export function AppShell() {
         onOpenHelp={() => setHelpOpen(true)}
       />
 
-      <div className="flex flex-1">
+      <div className="flex flex-1 min-w-0">
         <Sidebar
           activeSection={section}
           onSelectSection={handleSelectSection}
@@ -79,31 +89,39 @@ export function AppShell() {
           onUploadFilesClick={() => fileInputRef.current?.click()}
           onUploadFolderClick={() => folderInputRef.current?.click()}
           onNewFolderClick={() => {
-            if (section !== 'my-drive') setSection('my-drive');
+            if (section !== 'my-drive') {
+              setSection('my-drive');
+              setCurrentFolderId(null);
+            }
             setNewFolderTrigger((n) => n + 1);
           }}
           mobileOpen={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 bg-white">
-          {section === 'storage' ? (
-            <StoragePage />
-          ) : section === 'settings' ? (
-            <SettingsPage />
-          ) : section === 'admin' ? (
-            <AdminPanel />
-          ) : (
-            <DriveDashboard
-              section={section}
-              currentFolderId={currentFolderId}
-              onFolderChange={setCurrentFolderId}
-              searchQuery={searchQuery}
-              onTriggerUploadFiles={() => fileInputRef.current?.click()}
-              onTriggerUploadFolder={() => folderInputRef.current?.click()}
-              newFolderTrigger={newFolderTrigger}
-            />
-          )}
+        <main
+          aria-label="Workspace content"
+          className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 bg-white"
+        >
+          <div className="max-w-[1440px] mx-auto w-full">
+            {section === 'storage' ? (
+              <StoragePage />
+            ) : section === 'settings' ? (
+              <SettingsPage />
+            ) : section === 'admin' ? (
+              <AdminPanel />
+            ) : (
+              <DriveDashboard
+                section={section}
+                currentFolderId={currentFolderId}
+                onFolderChange={setCurrentFolderId}
+                searchQuery={searchQuery}
+                onTriggerUploadFiles={() => fileInputRef.current?.click()}
+                onTriggerUploadFolder={() => folderInputRef.current?.click()}
+                newFolderTrigger={newFolderTrigger}
+              />
+            )}
+          </div>
         </main>
       </div>
 
