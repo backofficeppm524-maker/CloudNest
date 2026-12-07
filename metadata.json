@@ -1,0 +1,6 @@
+{
+  "name": "MY CLOUD DRIVE",
+  "description": "Production-ready cloud storage web application for uploading, organizing, previewing, and sharing large files and folders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
