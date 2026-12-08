@@ -1,3 +1,18 @@
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '')
+  .trim()
+  .replace(/\/+$/, '');
+
+export function apiUrl(pathOrUrl: string): string {
+  if (/^https?:\/\//i.test(pathOrUrl)) {
+    return pathOrUrl;
+  }
+  const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+  if (API_BASE) {
+    return `${API_BASE}${normalized}`;
+  }
+  return normalized;
+}
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -19,12 +34,18 @@ export async function apiFetch<T>(
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(apiUrl(url), { ...options, headers });
   if (!res.ok) {
-    let errMsg = `Request failed (${res.status})`;
+    let errMsg =
+      res.status === 404
+        ? 'Backend API endpoint not found (404). Host the full-stack server or configure VITE_API_BASE_URL.'
+        : `Request failed (${res.status})`;
     try {
-      const data = await res.json();
-      if (data?.error) errMsg = data.error;
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const data = await res.json();
+        if (data?.error) errMsg = data.error;
+      }
     } catch {
       // ignore non-json
     }
@@ -35,6 +56,12 @@ export async function apiFetch<T>(
   if (contentType.includes('application/json')) {
     return (await res.json()) as T;
   }
+  if (res.url && url.startsWith('/api/')) {
+    throw new ApiError(
+      'Backend API returned an unexpected non-JSON response. Configure VITE_API_BASE_URL or deploy with the Node server.',
+      502
+    );
+  }
   return {} as T;
 }
 
@@ -44,7 +71,7 @@ export async function downloadBlobPost(
   token: string | null,
   fileName: string
 ): Promise<void> {
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

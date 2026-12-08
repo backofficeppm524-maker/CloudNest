@@ -16,7 +16,7 @@ import * as XLSX from 'xlsx';
 import JSZip from 'jszip';
 import DOMPurify from 'dompurify';
 import type { DriveFile } from '../types/drive';
-import { apiFetch } from '../services/api';
+import { apiFetch, apiUrl } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { formatBytes, formatDateTime } from '../utils/format';
 import { FileTypeIcon } from './FileIcon';
@@ -139,8 +139,8 @@ export function PreviewModal({
       setError(null);
 
       try {
-        let viewUrl = publicSignedUrl || null;
-        let dlUrl = publicDownloadUrl || null;
+        let viewUrl = publicSignedUrl ? apiUrl(publicSignedUrl) : null;
+        let dlUrl = publicDownloadUrl ? apiUrl(publicDownloadUrl) : null;
 
         if (!viewUrl && token) {
           const [vRes, dRes] = await Promise.all([
@@ -155,8 +155,8 @@ export function PreviewModal({
               token
             ),
           ]);
-          viewUrl = vRes.url;
-          dlUrl = dRes.url;
+          viewUrl = apiUrl(vRes.url);
+          dlUrl = apiUrl(dRes.url);
         }
 
         if (!viewUrl) {

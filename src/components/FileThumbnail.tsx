@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { apiFetch } from '../services/api';
+import { apiFetch, apiUrl } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import type { DriveFile } from '../types/drive';
 import { FileTypeIcon } from './FileIcon';
@@ -45,7 +45,7 @@ export function FileThumbnail({
       token
     )
       .then((res) => {
-        if (!cancelled) setThumbUrl(res.url);
+        if (!cancelled) setThumbUrl(apiUrl(res.url));
       })
       .catch(() => {
         if (!cancelled) setFailed(true);

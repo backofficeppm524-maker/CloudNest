@@ -1,5 +1,6 @@
 import * as tus from 'tus-js-client';
 import type { UploadTask } from '../types/drive';
+import { apiUrl } from './api';
 
 export interface TusUploadCallbacks {
   onTaskUpdate: (taskId: string, patch: Partial<UploadTask>) => void;
@@ -16,7 +17,10 @@ export class ResumableUploadController {
     chunkSizeMb: number,
     callbacks: TusUploadCallbacks
   ) {
-    const endpoint = `${window.location.origin}/api/tus`;
+    const resolved = apiUrl('/api/tus');
+    const endpoint = /^https?:\/\//i.test(resolved)
+      ? resolved
+      : `${window.location.origin}${resolved}`;
     const chunkSize = Math.max(1, chunkSizeMb) * 1024 * 1024;
 
     this.speedTrackers.set(task.id, {

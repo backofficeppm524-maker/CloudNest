@@ -38,6 +38,7 @@ function clearResetUrlParams() {
 export function AuthPage() {
   const {
     authStatus,
+    backendUnavailable,
     supabaseRecoveryMode,
     oauthError,
     clearOauthError,
@@ -359,6 +360,15 @@ export function AuthPage() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {backendUnavailable && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                <p className="font-semibold">Backend server is not connected on this domain</p>
+                <p className="leading-relaxed">
+                  This static deployment needs the Node.js backend running (for example on Render or Railway) with <span className="font-mono">VITE_API_BASE_URL</span> set in your frontend environment variables, or deploy the full-stack app directly to Render.
+                </p>
+              </div>
+            )}
+
             {error && (
               <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">
                 {error}

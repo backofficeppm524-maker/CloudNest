@@ -39,9 +39,14 @@ A production-ready cloud storage web application inspired by Google Drive, featu
 4. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to your environment variables (or configure `VITE_GOOGLE_CLIENT_ID` for direct Google Identity Services).
 5. **Storage Capacity Note**: The default application quota is `100 GB` (`107374182400` bytes). Verify your cloud storage provider subscription, bucket size limit, and monthly bandwidth allowance before offering 100 GB quotas to multi-user accounts.
 
-## Vercel Deployment (Frontend + Direct-to-Storage Uploads)
+## Hosting Deployment (Render Full-Stack or Vercel + Backend)
 
-1. Push the repository to GitHub and import it into Vercel.
-2. Set build command to `npm run build` and output directory to `dist`.
-3. Add environment variables in Vercel Project Settings (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_GOOGLE_CLIENT_ID`).
-4. Large files upload directly from the browser via `tus-js-client` to the storage TUS endpoint without passing through Vercel serverless functions.
+Because MY CLOUD DRIVE includes an Express API + TUS resumable upload server (`server.ts`) and SQLite database, a static-only Vercel deploy alone will return `404` for `/api/*` requests unless connected to the backend:
+
+1. **Option A — Full-Stack on Render / Railway (Recommended, single URL)**:
+   - Build Command: `npm install && npm run build`
+   - Start Command: `npm start`
+   - Env vars: `NODE_ENV=production`, `JWT_SECRET`, `SIGNED_URL_SECRET`
+2. **Option B — Frontend on Vercel + Backend on Render / Railway**:
+   - Deploy the backend (`npm start`) on Render/Railway and set `CORS_ORIGINS=https://your-app.vercel.app`.
+   - Deploy the frontend (`npm run build`, output `dist`) on Vercel and set `VITE_API_BASE_URL=https://your-backend.onrender.com`.

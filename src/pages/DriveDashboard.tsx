@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useUpload } from '../contexts/UploadContext';
-import { apiFetch, downloadBlobPost } from '../services/api';
+import { apiFetch, apiUrl, downloadBlobPost } from '../services/api';
 import type {
   BreadcrumbItem,
   DriveFile,
@@ -278,7 +278,7 @@ export function DriveDashboard({
         token
       );
       const link = document.createElement('a');
-      link.href = res.url;
+      link.href = apiUrl(res.url);
       link.download = file.name;
       document.body.appendChild(link);
       link.click();

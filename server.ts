@@ -22,10 +22,37 @@ async function startServer() {
     express.json({ limit: '2mb' })(req, res, next);
   });
 
-  // Security headers
-  app.use((_req, res, next) => {
+  // Security headers & optional cross-origin CORS for separated frontend/backend hosting
+  const allowedOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  if (process.env.APP_URL?.startsWith('http')) {
+    allowedOrigins.push(process.env.APP_URL.trim().replace(/\/+$/, ''));
+  }
+
+  app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+    const origin = req.headers.origin;
+    if (origin && (allowedOrigins.includes(origin) || allowedOrigins.includes('*'))) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, HEAD, OPTIONS');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Authorization, Content-Type, Tus-Resumable, Upload-Length, Upload-Offset, Upload-Metadata, X-HTTP-Method-Override'
+      );
+      res.setHeader(
+        'Access-Control-Expose-Headers',
+        'Location, Upload-Offset, Upload-Length, Tus-Resumable, Tus-Version, Tus-Max-Size, Tus-Extension, X-File-Id'
+      );
+      if (req.method === 'OPTIONS') {
+        res.status(204).end();
+        return;
+      }
+    }
     next();
   });
 
@@ -37,7 +64,9 @@ async function startServer() {
     res.json({ status: 'ok', service: 'MY CLOUD DRIVE' });
   });
 
-  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.resolve(process.cwd(), 'dist'));
+  const isProd =
+    (process.env.NODE_ENV === 'production' || process.env.RENDER === 'true') &&
+    fs.existsSync(path.resolve(process.cwd(), 'dist'));
 
   if (isProd) {
     const distDir = path.resolve(process.cwd(), 'dist');
@@ -51,7 +80,7 @@ async function startServer() {
     });
   } else {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);

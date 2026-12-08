@@ -15,6 +15,7 @@ interface AuthContextValue {
   storage: StorageUsage | null;
   settings: UserSettings | null;
   authStatus: AuthStatus | null;
+  backendUnavailable: boolean;
   isLoading: boolean;
   supabaseRecoveryMode: boolean;
   oauthError: string | null;
@@ -46,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [storage, setStorage] = useState<StorageUsage | null>(null);
   const [settings, setSettings] = useState<UserSettings | null>(null);
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
+  const [backendUnavailable, setBackendUnavailable] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [supabaseRecoveryMode, setSupabaseRecoveryMode] = useState<boolean>(() =>
     urlIndicatesRecovery()
@@ -105,6 +107,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const status = await apiFetch<AuthStatus>('/api/auth/status');
       setAuthStatus(status);
+      setBackendUnavailable(false);
+    } catch {
+      setBackendUnavailable(true);
     } finally {
       setIsLoading(false);
     }
@@ -243,6 +248,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         storage,
         settings,
         authStatus,
+        backendUnavailable,
         isLoading,
         supabaseRecoveryMode,
         oauthError,

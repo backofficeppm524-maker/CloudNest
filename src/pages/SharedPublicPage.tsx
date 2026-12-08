@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Cloud, Lock, Download, Eye, Folder, AlertCircle } from 'lucide-react';
-import { apiFetch } from '../services/api';
+import { apiFetch, apiUrl } from '../services/api';
 import type { DriveFile, DriveFolder } from '../types/drive';
 import { formatBytes, formatDate } from '../utils/format';
 import { FileTypeIcon } from '../components/FileIcon';
@@ -171,8 +171,8 @@ export function SharedPublicPage({ shareToken }: { shareToken: string }) {
                   onClick={() =>
                     setPreviewTarget({
                       file: verifiedData.file!,
-                      signedUrl: verifiedData.signedUrl!,
-                      downloadUrl: verifiedData.downloadUrl!,
+                      signedUrl: apiUrl(verifiedData.signedUrl!),
+                      downloadUrl: apiUrl(verifiedData.downloadUrl!),
                     })
                   }
                   className="flex-1 h-10 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-semibold text-slate-800 flex items-center justify-center gap-2 cursor-pointer"
@@ -183,7 +183,7 @@ export function SharedPublicPage({ shareToken }: { shareToken: string }) {
               )}
               {verifiedData.downloadUrl && (
                 <a
-                  href={verifiedData.downloadUrl}
+                  href={apiUrl(verifiedData.downloadUrl)}
                   download={verifiedData.file.name}
                   className="flex-1 h-10 rounded-xl bg-[#1D63DC] hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2"
                 >
@@ -230,8 +230,8 @@ export function SharedPublicPage({ shareToken }: { shareToken: string }) {
                         onClick={() =>
                           setPreviewTarget({
                             file: f,
-                            signedUrl: f.signedUrl,
-                            downloadUrl: f.downloadUrl,
+                            signedUrl: apiUrl(f.signedUrl),
+                            downloadUrl: apiUrl(f.downloadUrl),
                           })
                         }
                         className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer"
@@ -239,7 +239,7 @@ export function SharedPublicPage({ shareToken }: { shareToken: string }) {
                         Preview
                       </button>
                       <a
-                        href={f.downloadUrl}
+                        href={apiUrl(f.downloadUrl)}
                         download={f.name}
                         className="px-3 py-1.5 rounded-lg bg-[#1D63DC] text-white text-xs font-medium"
                       >
